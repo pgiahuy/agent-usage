@@ -35,6 +35,8 @@ Notable changes per release. The format follows
 
 - The popup was close to unreadable under the shell's light style, the default
   on Ubuntu.
+- The panel indicator was hard to read on a light top bar, which upstream GNOME
+  has in its light style.
 - Upgrading, with `install.sh` or the `.deb`, did not restart the collector,
   which kept running the old code until the next login.
 - Removing the `.deb` left the collector running until logout.

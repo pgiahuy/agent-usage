@@ -43,6 +43,9 @@ const MIN_FILL = 3;   // px, so that any usage at all stays visible
 // fills the 272px card. Must match .agent-usage-ctrack.
 const COMPACT_TRACK_W = 104;
 const RING_SIZE = 20;
+// The pill at its darkest on a light top bar, while its menu is open. Must
+// match .agent-usage-bar-light in the stylesheet.
+const LIGHT_PILL = '#e1e1e2';
 // Refresh spinner: 20° every 33ms is a turn every 0.6s at about 30fps. Faster
 // than that on a 14px glyph stops reading as rotation and just looks like
 // flicker, since the arrowhead moves more than its own width per frame.
@@ -65,7 +68,7 @@ const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const UNKNOWN = '#8b90a0';
 const colour = c => (typeof c === 'string' && HEX.test(c) ? c : UNKNOWN);
 
-// The light popup is white, and the colours that arrive inline (accents and
+// A light popup is white, and the colours that arrive inline (accents and
 // severity) were picked against the dark one: amber on white is 1.7:1. Each is
 // darkened, keeping its hue, until it reaches 4.5:1, the usual minimum for text
 // this size. Darkening rather than a second palette, because the accents come
@@ -80,20 +83,21 @@ function luminance(hex) {
 
 const toHex = rgb => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`;
 
-function onWhite(hex) {
+function darken(hex, ground = '#ffffff') {
     if (!/^#[0-9a-fA-F]{6}$/.test(hex))
         return hex;
+    const target = (luminance(ground) + 0.05) / 4.5;
     let rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-    // Black is 21:1 on white, so this always ends.
-    while (1.05 / (luminance(toHex(rgb)) + 0.05) < 4.5)
+    // Black is over 4.5:1 on any light ground, so this always ends.
+    while (luminance(toHex(rgb)) + 0.05 > target)
         rgb = rgb.map(v => Math.floor(v * 0.92));
     return toHex(rgb);
 }
 
 const forLight = tool => ({
     ...tool,
-    accent: onWhite(tool.accent),
-    limits: tool.limits.map(l => ({...l, colour: onWhite(l.colour)})),
+    accent: darken(tool.accent),
+    limits: tool.limits.map(l => ({...l, colour: darken(l.colour)})),
 });
 
 // The shell renders whatever file this names, so only the directory the daemon
@@ -102,9 +106,6 @@ const ICON_DIR = GLib.build_filenamev([CACHE_DIR, 'icons']) + '/';
 const iconPath = p =>
     (typeof p === 'string' && p.startsWith(ICON_DIR) && !p.includes('/..') ? p : null);
 
-// One tool as the UI needs it, whatever the file actually held. Without this a
-// tools entry that is not an object, or a tool with no limits array, threw out
-// of _render and took the poll timer with it.
 // How long ago the figures were fetched, worked out when drawn. The popup is
 // redrawn on every write of state.json and on the 60s poll even when nothing
 // was written, so the age keeps moving when the collector has stopped, which
@@ -120,6 +121,9 @@ function ago(stamp) {
     return `${Math.floor(s / 86400)}d ago`;
 }
 
+// One tool as the UI needs it, whatever the file actually held. Without this a
+// tools entry that is not an object, or a tool with no limits array, threw out
+// of _render and took the poll timer with it.
 function sane(tool) {
     const t = (tool && typeof tool === 'object') ? tool : {};
     const limits = Array.isArray(t.limits) ? t.limits.filter(l => l && typeof l === 'object') : [];
@@ -156,7 +160,7 @@ class Pill extends St.BoxLayout {
 
     // Rebuild only when the shape changes; otherwise update in place so the
     // panel does not flicker on every 20-second refresh.
-    update(tools, style) {
+    update(tools, style, lightBar) {
         if (this._slots.length !== tools.length) {
             this.destroy_all_children();
             this._slots = tools.map((_, i) => this._addSlot(i > 0));
@@ -173,7 +177,10 @@ class Pill extends St.BoxLayout {
             // Without the ring, the agent's initial says whose number it is for
             // anyone who cannot tell the accent colours apart.
             slot.label.text = rings || !tool.name ? badge : `${tool.name.charAt(0)} ${badge}`;
-            slot.label.style = `color: ${tool.accent};`;
+            slot.label.style = `color: ${lightBar ? darken(tool.accent, LIGHT_PILL) : tool.accent};`;
+            // The ring is a file the collector drew for a dark bar. This scales
+            // its colours down as darken() does for text.
+            slot.shade.enabled = lightBar;
         });
     }
 
@@ -183,12 +190,15 @@ class Pill extends St.BoxLayout {
         const box = new St.BoxLayout({style_class: 'agent-usage-mini',
                                       y_align: Clutter.ActorAlign.CENTER});
         const icon = new St.Icon({icon_size: RING_SIZE, y_align: Clutter.ActorAlign.CENTER});
+        const shade = new Clutter.BrightnessContrastEffect({enabled: false});
+        shade.set_brightness(-0.45);
+        icon.add_effect(shade);
         const label = new St.Label({style_class: 'agent-usage-badge',
                                     y_align: Clutter.ActorAlign.CENTER});
         box.add_child(icon);
         box.add_child(label);
         this.add_child(box);
-        return {icon, label, iconPath: null};
+        return {icon, label, shade, iconPath: null};
     }
 });
 
@@ -394,6 +404,24 @@ class Indicator extends PanelMenu.Button {
         this._state = null;
         this._view = {hidden: new Set(), layout: 'tiles', pill: 'ring'};
         this._light = false;
+        this._lightBar = false;
+        this.connect('style-changed', () => this._followBar());
+        this._render();
+    }
+
+    // Whether the top bar is light. The style variant does not say: under the
+    // light one upstream GNOME lights the bar and Ubuntu keeps it dark. The text
+    // colour the theme gives a panel button does, since it has to be readable.
+    _followBar() {
+        const text = this.get_theme_node().get_foreground_color();
+        const lightBar = text.red + text.green + text.blue < 384;
+        if (lightBar === this._lightBar)
+            return;
+        this._lightBar = lightBar;
+        if (lightBar)
+            this.add_style_class_name('agent-usage-bar-light');
+        else
+            this.remove_style_class_name('agent-usage-bar-light');
         this._render();
     }
 
@@ -482,7 +510,7 @@ class Indicator extends PanelMenu.Button {
         const fill = LAYOUTS[layout] ?? LAYOUTS.tiles;
 
         if (!tools.length) {
-            this._pill.update([{accent: '#8b90a0', badge: 'n/a', icon: null}], pill);
+            this._pill.update([{accent: '#8b90a0', badge: 'n/a', icon: null}], pill, this._lightBar);
             this._body.add_child(new St.Label({
                 style_class: 'agent-usage-note',
                 text: this._state
@@ -492,10 +520,8 @@ class Indicator extends PanelMenu.Button {
             return;
         }
 
-        // Only what the popup draws is darkened. The pill sits on the top bar,
-        // which Ubuntu keeps dark in both styles; upstream GNOME lights it too,
-        // and the pill is not adjusted for that yet.
-        this._pill.update(tools, pill);
+        // The bar and the popup can differ: Ubuntu's light style has a dark bar.
+        this._pill.update(tools, pill, this._lightBar);
         const shown = this._light ? tools.map(forLight) : tools;
 
         shown.forEach((tool, index) => {
