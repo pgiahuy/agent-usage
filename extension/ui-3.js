@@ -166,6 +166,10 @@ class Pill extends St.BoxLayout {
             this._slots = tools.map((_, i) => this._addSlot(i > 0));
         }
         const rings = style !== 'text';
+        if (rings && tools[0].icon)
+            this.remove_style_class_name('agent-usage-pill-text');
+        else
+            this.add_style_class_name('agent-usage-pill-text');
         tools.forEach((tool, i) => {
             const slot = this._slots[i];
             slot.icon.visible = rings && Boolean(tool.icon);
