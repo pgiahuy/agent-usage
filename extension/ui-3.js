@@ -585,6 +585,9 @@ export class AgentUsageUi {
         }
 
         this._file = Gio.File.new_for_path(STATE_PATH);
+        this._cancellable = new Gio.Cancellable();
+        this._loading = false;
+        this._loadAgain = false;
         this._monitor = this._file.monitor_file(Gio.FileMonitorFlags.NONE, null);
         this._monitorId = this._monitor.connect('changed', () => this._scheduleLoad());
 
@@ -617,6 +620,8 @@ export class AgentUsageUi {
             this._monitor.cancel();
             this._monitor = null;
         }
+        this._cancellable?.cancel();
+        this._cancellable = null;
         this._file = null;
         this._indicator?.destroy();
         this._indicator = null;
@@ -646,19 +651,40 @@ export class AgentUsageUi {
         });
     }
 
+    // Read off the main loop, which is the compositor's: a cache directory on
+    // a stalled filesystem then costs the panel an update, not the desktop.
+    // One read at a time, because a stalled one cannot be interrupted and a new
+    // one on every poll would pile up; what was asked for meanwhile is one more
+    // read when it ends.
     _load() {
-        let state = null;
+        if (this._loading) {
+            this._loadAgain = true;
+            return;
+        }
+        this._loading = true;
+        const cancellable = this._cancellable;
+        this._file.load_contents_async(cancellable, (file, result) => {
+            // disable() ran, and possibly enable() after it: this read belongs
+            // to neither the indicator nor the flags that are here now.
+            if (cancellable.is_cancelled())
+                return;
+            this._loading = false;
+            this._show(file, result);
+            if (this._loadAgain) {
+                this._loadAgain = false;
+                this._load();
+            }
+        });
+    }
+
+    _show(file, result) {
         try {
-            const [ok, bytes] = this._file.load_contents(null);
-            if (ok)
-                state = JSON.parse(new TextDecoder().decode(bytes));
-            this._indicator?.setState(state);
+            const [, bytes] = file.load_contents_finish(result);
+            this._indicator?.setState(JSON.parse(new TextDecoder().decode(bytes)));
         } catch (e) {
             // A missing or half-written file is a normal transient state. A
-            // throw from the render is not, and it must not escape into the
-            // GSource callback that called us: GJS drops a source whose
-            // callback throws, which would kill the poll and leave disable()
-            // removing an id that no longer exists.
+            // throw from the render is not, and it must not escape and leave a
+            // load that was asked for meanwhile undone.
             try {
                 this._indicator?.setState(null);
             } catch (inner) {
