@@ -85,6 +85,10 @@ def fetch_quota(providers, fresh_for=None, renew=False):
     return out
 
 
+def _is_session(lim):
+    return isinstance(lim, dict) and str(lim.get("label")).startswith("5-hour")
+
+
 def tool_state(provider, side, reading):
     raw_limits, live, why = quota.live_limits(reading)
     limits = [
@@ -105,12 +109,18 @@ def tool_state(provider, side, reading):
     # file's own time, which moves every pass whether or not anything was asked.
     source = reading if live else (reading.get("cached") or {})
     checked = source.get("fetched_at") if limits else None
-    session = next((lim for lim in limits if lim["label"].startswith("5-hour")), None)
+    # The panel has room for one window. The 5-hour one moves during a working
+    # session; a plan without it shows the first the provider lists, which is
+    # the shortest it has. A plan that has one whose cached figure has run out
+    # shows none: another window's percent would pass for it.
+    shown = next((lim for lim in limits if _is_session(lim)), None)
+    if limits and not any(_is_session(lim) for lim in source.get("limits") or []):
+        shown = limits[0]
     icon = ring.write_icon(
         paths.CACHE_DIR,
-        session["percent"] if session else 0,
-        session["severity"] if session else "normal",
-        known=session is not None,
+        shown["percent"] if shown else 0,
+        shown["severity"] if shown else "normal",
+        known=shown is not None,
         tag=provider.tag,
         accent=provider.accent,
     )
@@ -122,12 +132,12 @@ def tool_state(provider, side, reading):
         "live": live,
         "why": why,
         "icon": icon,
-        # What the panel shows next to the ring: the 5-hour percent when we have
-        # it, otherwise today's token volume, never a fabricated percentage.
-        "badge": ("%d%%" % session["percent"]) if session else fmt.fmt_tokens(
+        # What the panel shows next to the ring: that window's percent, or with
+        # no window at all today's token volume, never a fabricated percentage.
+        "badge": ("%d%%" % shown["percent"]) if shown else fmt.fmt_tokens(
             scan.total_tokens(side["today"]["total"])
         ),
-        "badge_is_percent": session is not None,
+        "badge_is_percent": shown is not None,
         "stale": not live and bool(limits),
         "checked": checked,
         "today": _totals(side, "today"),

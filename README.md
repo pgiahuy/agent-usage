@@ -9,9 +9,9 @@ Claude Code and Kimi Code plan usage in the GNOME top bar.
 ![The panel indicator and its popup, in the shell's dark style and its light style](docs/screenshot.png)
 
 - **Plan usage from the provider.** How much of each quota window is used, read
-  from the provider's own API, never estimated: Claude Code's 5-hour and weekly
-  windows, Kimi Code's 5-hour and monthly ones, or weekly on an older plan.
-  Bars turn amber at 75% and red at 90%.
+  from the provider's own API, never estimated: the 5-hour, weekly and monthly
+  windows your Claude Code and Kimi Code plans have. Bars turn amber at 75% and
+  red at 90%.
 - **Tokens and requests** today and over the last 7 days, counted from the
   local session logs, which keep working when a quota endpoint does not. The
   terminal view also splits today by model.
