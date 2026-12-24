@@ -37,6 +37,7 @@ Notable changes per release. The format follows
   at 0% on Kimi's newer plans, which have a monthly one instead.
 - The popup was close to unreadable under the shell's light style, the default
   on Ubuntu.
+- The figures in the panel indicator touched its edges.
 - The panel indicator was hard to read on a light top bar, which upstream GNOME
   has in its light style.
 - Upgrading, with `install.sh` or the `.deb`, did not restart the collector,

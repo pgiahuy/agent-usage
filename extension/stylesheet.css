@@ -4,7 +4,9 @@
    The button is what takes the hover, and the shell gives it a horizontal
    padding of its own, so a skin on the child leaves the highlight as a wide
    rounded rectangle around a narrower pill. Two things were needed:
-     - the hpadding zeroed, or the button stays wider than its contents;
+     - the hpadding zeroed, or the button stays wider than its contents; the
+       shell ignores plain padding on a panel button, so the space at the ends
+       is .agent-usage-pill's own;
      - the margin, because a panel button is as tall as the panel and its
        background ignores padding, so without it the pill is a 32px lozenge.
    Doubling the class with .panel-button outranks the shell theme's own rules.
@@ -13,7 +15,6 @@
 .panel-button.agent-usage-panel-button {
   -natural-hpadding: 0;
   -minimum-hpadding: 0;
-  padding: 0 10px 0 6px;
   margin: 5px 0;
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.05);
@@ -43,8 +44,14 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
+/* Less on the left, where the ring's curve follows the pill's. */
 .agent-usage-pill {
   spacing: 8px;
+  padding: 0 10px 0 5px;
+}
+
+.agent-usage-pill-text {
+  padding: 0 10px;
 }
 
 .agent-usage-mini {
