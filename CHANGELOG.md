@@ -35,8 +35,9 @@ Notable changes per release. The format follows
 
 - The popup was close to unreadable under the shell's light style, the default
   on Ubuntu.
-- Running `install.sh` again did not restart the collector, which kept running
-  the old code until the next login.
+- Upgrading, with `install.sh` or the `.deb`, did not restart the collector,
+  which kept running the old code until the next login.
+- Removing the `.deb` left the collector running until logout.
 - When quota could not be fetched, a window that had already reset kept its old
   percentage, unmarked in the panel.
 - One log line of an unexpected shape stopped the panel updating for as long

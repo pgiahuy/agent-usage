@@ -102,6 +102,20 @@ if [ "$1" = configure ] && command -v systemctl >/dev/null 2>&1; then
     # Enables the user service for every user, without starting anything now:
     # it is bound to graphical-session.target and starts with the next login.
     systemctl --global enable agent-usage.service >/dev/null 2>&1 || true
+
+    # On an upgrade ($2 is the version being replaced) a running collector
+    # keeps the code it loaded when it started. try-restart, because the unit
+    # is enabled for every user: a plain restart, which is all that
+    # deb-systemd-invoke offers, would also start it for the login screen's
+    # own session and for anyone who had stopped it.
+    if [ -n "$2" ] && [ -d /run/systemd/system ]; then
+        for uid in $(systemctl --no-legend --plain list-units 'user@*.service' \
+                     | sed -n 's/^user@\([0-9]*\)\.service.*/\1/p'); do
+            systemctl --user --machine "$uid@" daemon-reload >/dev/null 2>&1 || true
+            systemctl --user --machine "$uid@" --no-block try-restart \
+                agent-usage.service >/dev/null 2>&1 || true
+        done
+    fi
 fi
 cat <<'MSG'
 agent-usage installed.
@@ -121,6 +135,20 @@ cat > "$STAGE/DEBIAN/prerm" <<'EOF'
 set -e
 if [ "$1" = remove ] && command -v systemctl >/dev/null 2>&1; then
     systemctl --global disable agent-usage.service >/dev/null 2>&1 || true
+
+    # Stop the collectors still running from this package, which would go on
+    # reading tokens and asking for quota until logout. Only this package's:
+    # install.sh puts a unit of the same name under $HOME.
+    if [ -d /run/systemd/system ]; then
+        for uid in $(systemctl --no-legend --plain list-units 'user@*.service' \
+                     | sed -n 's/^user@\([0-9]*\)\.service.*/\1/p'); do
+            unit=$(systemctl --user --machine "$uid@" show agent-usage.service \
+                   -p FragmentPath --value 2>/dev/null || true)
+            [ "$unit" = /usr/lib/systemd/user/agent-usage.service ] || continue
+            systemctl --user --machine "$uid@" --no-block stop \
+                agent-usage.service >/dev/null 2>&1 || true
+        done
+    fi
 fi
 EOF
 chmod 755 "$STAGE/DEBIAN/prerm"
