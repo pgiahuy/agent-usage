@@ -6,6 +6,8 @@ Notable changes per release. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
 
 - Preferences in the Extensions app: how often to check quota, which agents to
@@ -94,5 +96,6 @@ First release, under the name `ai-usage`.
 - A per-user installer, a `.deb` for system-wide installs, and a builder for a
   signed APT repository.
 
-[Unreleased]: https://github.com/pgiahuy/agent-usage/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/pgiahuy/agent-usage/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/pgiahuy/agent-usage/releases/tag/v1.1.0
 [1.0.0]: https://github.com/pgiahuy/agent-usage/releases/tag/v1.0.0
