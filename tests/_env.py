@@ -19,3 +19,10 @@ for var in ("KIMI_CODE_OAUTH_HOST", "KIMI_OAUTH_HOST"):
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "daemon"))
+
+# The one path with no environment variable: a .deb install puts a compiled
+# schema here, and settings.get would read the real user's settings through it.
+import settings  # noqa: E402
+
+settings._SCHEMA_DIRS = tuple(d for d in settings._SCHEMA_DIRS if d.startswith(ROOT))
+assert settings._SCHEMA_DIRS, "the per-user schema directory should be under ROOT"
