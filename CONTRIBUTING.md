@@ -33,8 +33,8 @@ glib-compile-schemas --strict --dry-run extension/schemas
 ```
 
 CI runs the tests on Python 3.8, 3.12 and 3.13, the other checks once, and
-builds the `.deb`. The tests point every token, log and cache path at a
-temporary directory and send HTTP only to local servers.
+builds the `.deb`. The tests point every token, log, cache and settings path at
+a temporary directory and send HTTP only to local servers.
 
 A change to the collector needs a test, and a change to an agent's `extract()`
 needs one with a replayed log line.
