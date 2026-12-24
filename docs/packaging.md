@@ -24,13 +24,13 @@ gnome-extensions enable agent-usage@pgiahuy.github.io
 Do not also run `install.sh`. You would get a second copy in `$HOME`, which
 takes precedence.
 
-After upgrading the package, a collector that is already running keeps the old
-code until it restarts: `systemctl --user restart agent-usage`, or the next
-login.
+Upgrading the package restarts the collectors that are running. The panel
+indicator keeps its old code until each user's next login.
 
 If the indicator does not appear, run `/usr/share/agent-usage/doctor.sh`.
 
-To remove it: `sudo apt remove agent-usage`. Each user keeps
+To remove it: `sudo apt remove agent-usage`, which also stops the running
+collectors. Each user keeps
 `~/.cache/agent-usage`, the extension's settings in dconf, and its entry in the
 list of enabled extensions.
 
