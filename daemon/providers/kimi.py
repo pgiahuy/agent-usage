@@ -103,6 +103,11 @@ _USED_KEYS = ("used",)
 _CAP_KEYS = ("limit", "total")
 _RESET_KEYS = ("resetTime", "reset_time", "resets_at")
 _NAME_KEYS = ("label", "name")
+# The windows in "usages", seen on 2026-11-15 (5h, 7d) and 2026-12-24 (5h, month).
+_USAGE_LABELS = {"limit_5h": "5-hour", "limit_7d": "Weekly", "limit_month_total": "Monthly"}
+# Kimi Code's share of the monthly total, which is the one that runs out: the
+# credits are shared with the rest of the membership.
+_SKIP_USAGES = {"limit_month_code"}
 _TIME_UNIT_MIN = {"minute": 1, "hour": 60, "day": 1440, "week": 10080}
 
 
@@ -196,20 +201,42 @@ def _as_limit(node):
     return _row(label, node, pct)
 
 
+def _usage_rows(usages):
+    """Bars from {"limit_5h": {"used_ratio": 0.02, "reset_time": ...}, ...}."""
+    rows = []
+    for key, node in usages.items():
+        if key in _SKIP_USAGES or not isinstance(node, dict):
+            continue
+        ratio = _num(node, ("used_ratio",))
+        if ratio is None:
+            continue
+        # A window not seen before is shown under its own name, not hidden.
+        label = _USAGE_LABELS.get(key) or key.replace("limit_", "", 1).replace("_", " ")
+        rows.append(_row(label, node, max(0, min(100, round(ratio * 100)))))
+    return rows
+
+
 def parse_limits(data):
     """Quota bars from /coding/v1/usages.
 
-    Its real shape, as returned on 2026-08-13:
-        usage:  {limit, used, remaining, resetTime}       the purchased plan
+    "usages" names every window that applies to the account, so when it is
+    there it is the only part read. The older parts are still sent beside it:
+        usage:  {limit, used, remaining, resetTime}
         limits: [{window: {duration, timeUnit},
-                  detail: {limit, remaining, resetTime}}] the rolling windows
-    Everything numeric arrives as a string, and the rolling windows report what
+                  detail: {limit, remaining, resetTime}}]
+    but "usage" is the weekly quota, and an account moved to a monthly plan has
+    none: it goes on reporting nothing used. They are read only for a reply
+    with no "usages", which is what the endpoint sent on 2026-08-13. In them
+    everything numeric arrives as a string, and the rolling windows report what
     is left rather than what was spent.
     """
     if not isinstance(data, dict):
         return [r for r in (_as_limit(x) for x in data) if r] if isinstance(data, list) else []
 
-    rows = []
+    usages = data.get("usages")
+    rows = _usage_rows(usages) if isinstance(usages, dict) else []
+    if rows:
+        return rows
     for entry in data.get("limits") or []:
         if not isinstance(entry, dict):
             continue

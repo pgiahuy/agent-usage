@@ -209,6 +209,39 @@ class KimiReplyTest(unittest.TestCase):
         self.assertEqual([(r["label"], r["percent"]) for r in rows], [("5-hour", 4), ("Plan", 83)])
         self.assertTrue(rows[0]["resets_at"].endswith("+00:00"))
 
+    # A monthly plan, 2026-12-24. "usage" is left over from the weekly quota.
+    MONTHLY = {
+        "usage": {"limit": "100", "remaining": "100", "resetTime": "2026-12-26T13:45:53.362774Z"},
+        "limits": [{"window": {"duration": 300, "timeUnit": "TIME_UNIT_MINUTE"},
+                    "detail": {"limit": "100", "used": "2", "remaining": "98",
+                               "resetTime": "2026-12-24T17:45:53.362774Z"}}],
+        "usages": {
+            "limit_5h": {"used_ratio": 0.0236, "reset_time": "2026-12-24T17:45:53Z"},
+            "limit_month_total": {"used_ratio": 0.074, "reset_time": "2027-01-14T00:00:00Z"},
+            "limit_month_code": {"used_ratio": 0.074, "reset_time": "2027-01-14T00:00:00Z"}},
+    }
+
+    def labels(self, usages):
+        rows = kimi.parse_limits(dict(self.MONTHLY, usages=usages))
+        return [(r["label"], r["percent"]) for r in rows]
+
+    def test_a_monthly_plan_shows_the_month_and_not_the_leftover_week(self):
+        rows = kimi.parse_limits(self.MONTHLY)
+        self.assertEqual([(r["label"], r["percent"], r["resets_at"]) for r in rows],
+                         [("5-hour", 2, "2026-12-24T17:45:53+00:00"),
+                          ("Monthly", 7, "2027-01-14T00:00:00+00:00")])
+
+    def test_a_weekly_plan_still_shows_the_week(self):
+        usages = {"limit_5h": {"used_ratio": 0.02}, "limit_7d": {"used_ratio": 0.5}}
+        self.assertEqual(self.labels(usages), [("5-hour", 2), ("Weekly", 50)])
+
+    def test_an_unknown_window_is_shown_and_an_unreadable_one_skipped(self):
+        self.assertEqual(self.labels({"limit_1d": {"used_ratio": 1.2}, "limit_5h": {}, "x": None}),
+                         [("1d", 100)])
+
+    def test_usages_with_nothing_readable_falls_back(self):
+        self.assertEqual([label for label, _ in self.labels({"limit_5h": {}})], ["5-hour", "Plan"])
+
     def test_raw_reply_keeps_usage_only(self):
         saved = kimi._probe
         kimi._probe = lambda tok, timeout: ("/coding/v1/usages", self.REPLY,
