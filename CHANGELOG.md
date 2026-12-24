@@ -44,6 +44,7 @@ Notable changes per release. The format follows
 - A log file replaced in place, at the same size or larger, lost its records.
 - A malformed cached reading stopped the panel updating.
 - A malformed state file left the popup empty until the next valid one.
+- A cache directory on a stalled filesystem froze GNOME Shell, not just the panel.
 - An unexpected error from a quota check crashed the collector, which then
   restarted every five seconds.
 - The 429 backoff stayed at 60 seconds instead of doubling up to 15 minutes.
