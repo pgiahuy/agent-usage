@@ -66,7 +66,8 @@ Then add it to `PROVIDERS` in `providers/__init__.py`, to `TOOLS` in
 `extension/prefs.js`, and to the ids in the `hidden-tools` description in the
 schema. The extension draws whatever `state.json` lists, so it needs nothing
 else. The ring and the panel badge use the limit whose label starts with
-"5-hour"; an agent without one gets a grey dot and its token count.
+"5-hour", or else the first one; an agent with no limits gets a grey dot and its
+token count.
 
 Get deduplication right. Claude Code replays earlier messages into a resumed
 session's log, and Kimi Code writes both a per-turn and a per-session usage

@@ -1,5 +1,6 @@
 import _env  # noqa: F401  (must come first)
 
+import os
 import time
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -46,6 +47,37 @@ class CheckedTest(unittest.TestCase):
             "limits": [{"label": "5-hour", "percent": 90, "resets_at": stamp(-1)}]}})
         self.assertEqual(old["limits"], [])
         self.assertIsNone(old["checked"])
+
+
+class PanelWindowTest(unittest.TestCase):
+    """Which window the ring and the figure beside it stand for."""
+
+    def badge(self, *limits):
+        tool = daemon.tool_state(claude.PROVIDER, scan.summarize({}), {
+            "ok": True, "fetched_at": time.time(),
+            "limits": [{"label": n, "percent": p, "resets_at": stamp(2)} for n, p in limits]})
+        return tool["badge"], tool["badge_is_percent"], os.path.basename(tool["icon"])
+
+    def test_the_5_hour_window_wins_wherever_it_is_listed(self):
+        self.assertEqual(self.badge(("Weekly", 40), ("5-hour", 12))[:2], ("12%", True))
+
+    def test_a_plan_without_it_shows_the_first_window(self):
+        badge, is_percent, icon = self.badge(("Weekly", 80), ("Monthly", 5))
+        self.assertEqual((badge, is_percent), ("80%", True))
+        self.assertIn("-080-", icon)
+
+    def test_a_5_hour_figure_that_ran_out_is_not_replaced_by_another(self):
+        tool = daemon.tool_state(claude.PROVIDER, scan.summarize({}), {
+            "ok": False, "why": "HTTP 500", "cached": {"fetched_at": time.time(), "limits": [
+                {"label": "5-hour", "percent": 90, "resets_at": stamp(-1)},
+                {"label": "Weekly", "percent": 7, "resets_at": stamp(48)}]}})
+        self.assertEqual([lim["label"] for lim in tool["limits"]], ["Weekly"])
+        self.assertFalse(tool["badge_is_percent"])
+
+    def test_no_window_shows_the_token_count(self):
+        badge, is_percent, icon = self.badge()
+        self.assertEqual((badge, is_percent), ("0", False))
+        self.assertIn("unknown", icon)
 
 
 if __name__ == "__main__":

@@ -2,10 +2,11 @@
 """Ring gauge rendered as an SVG panel icon, one per agent.
 
 The arc tracks the agent's 5-hour window, the number that actually moves during
-a working session, and takes its colour from that window's severity. A
+a working session, or the shortest window of a plan that has none. It takes its
+colour from that window's severity. A
 dual-ring version was tried first and rejected: at the 16-22px the panel
-actually renders, two concentric arcs smear into one blob. The weekly figure
-lives in the popup instead, where it stays readable.
+actually renders, two concentric arcs smear into one blob. The other
+windows live in the popup instead, where they stay readable.
 
 The panel reloads an icon only when its path changes, so each distinct state
 gets its own filename; stale files are swept on every write.

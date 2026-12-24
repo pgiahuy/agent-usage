@@ -24,6 +24,8 @@ Notable changes per release. The format follows
   the service, the package and the cache directory. A 1.0.0 install is not
   upgraded in place; remove it with its own `uninstall.sh`.
 - Running `install.sh` again upgrades without a logout in most cases.
+- The panel indicator shows the weekly quota on a plan with no 5-hour window,
+  where it used to fall back to a token count.
 - Failure reasons are shorter: `connection refused`, not
   `[Errno 111] Connection refused`.
 
