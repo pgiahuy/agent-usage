@@ -6,8 +6,8 @@ everyone on a machine, or for a package manager.
 ## System-wide (.deb)
 
 ```sh
-./build-deb.sh                                  # -> dist/agent-usage_1.0.0_all.deb
-sudo apt install ./dist/agent-usage_1.0.0_all.deb
+./build-deb.sh                                  # -> dist/agent-usage_1.1.0_all.deb
+sudo apt install ./dist/agent-usage_1.1.0_all.deb
 ```
 
 The package installs the collector in `/usr/share/agent-usage`, the command in
@@ -47,7 +47,7 @@ To publish:
 gpg --quick-generate-key "Your Name <you@example.com>" default default 5y
 gpg --list-secret-keys --keyid-format long      # the id after "sec .../"
 AGENT_USAGE_GPG_KEY=<that id> ./build-apt-repo.sh
-git add docs/apt && git commit -m "publish 1.0.0" && git push
+git add docs/apt && git commit -m "publish 1.1.0" && git push
 ```
 
 The script publishes the key's public half, name and email included, as

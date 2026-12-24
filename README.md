@@ -34,12 +34,33 @@ signed in. A tool that is not installed is not shown.
 
 ## Install
 
+Pick one of the two. With both, the copy in your home directory is the one that
+runs.
+
+### Debian and Ubuntu package
+
+Download the `.deb` from the
+[latest release](https://github.com/pgiahuy/agent-usage/releases/latest), then:
+
+```sh
+sudo apt install ./agent-usage_*_all.deb
+```
+
+Log out and back in, since GNOME Shell only picks up a new extension at login,
+and turn it on:
+
+```sh
+gnome-extensions enable agent-usage@pgiahuy.github.io
+```
+
+### From source
+
 ```sh
 git clone https://github.com/pgiahuy/agent-usage.git && cd agent-usage
 ./install.sh
 ```
 
-Log out and back in once. GNOME Shell only picks up a new extension at login.
+Log out and back in once.
 
 Everything goes under your home directory:
 
@@ -55,7 +76,7 @@ To upgrade, run `./install.sh` again. It reloads the indicator without a
 logout, except when `extension.js` or `metadata.json` changed or the previous
 install had no preferences page; it says so when that happens.
 
-For a system-wide `.deb` or an APT repository, see
+To build the `.deb` or an APT repository yourself, see
 [docs/packaging.md](docs/packaging.md).
 
 ## Usage
@@ -93,7 +114,8 @@ Then log out and back in, or run
 Run the read-only check first. It names the problem and the command to fix it.
 
 ```sh
-./tools/doctor.sh
+./tools/doctor.sh                       # from source
+/usr/share/agent-usage/doctor.sh        # from the package
 ```
 
 - **Nothing in the panel.** Usually one of: the session was not restarted
@@ -111,6 +133,8 @@ Run the read-only check first. It names the problem and the command to fix it.
   to Kimi.
 
 ## Uninstall
+
+The package: `sudo apt remove agent-usage`. From source:
 
 ```sh
 ./uninstall.sh           # keeps the cache and the settings
