@@ -13,7 +13,7 @@ import paths
 
 # Bump when a cached reading's shape or labels change, so readings written by an
 # older build are discarded instead of surfacing with stale wording.
-VERSION = 5
+VERSION = 6
 
 # A cached reading younger than this is served without touching the network.
 FRESH_S = 120

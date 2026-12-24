@@ -33,6 +33,8 @@ Notable changes per release. The format follows
 
 ### Fixed
 
+- Kimi's monthly quota is shown. The "Plan" bar was the weekly quota, and stayed
+  at 0% on Kimi's newer plans, which have a monthly one instead.
 - The popup was close to unreadable under the shell's light style, the default
   on Ubuntu.
 - The panel indicator was hard to read on a light top bar, which upstream GNOME
