@@ -12,6 +12,7 @@ atexit.register(shutil.rmtree, ROOT, True)
 
 os.environ["XDG_CACHE_HOME"] = os.path.join(ROOT, "cache")
 os.environ["XDG_DATA_HOME"] = os.path.join(ROOT, "data")
+os.environ["XDG_CONFIG_HOME"] = os.path.join(ROOT, "config")
 os.environ["CLAUDE_CONFIG_DIR"] = os.path.join(ROOT, "claude")
 os.environ["KIMI_CODE_HOME"] = os.path.join(ROOT, "kimi")
 for var in ("KIMI_CODE_OAUTH_HOST", "KIMI_OAUTH_HOST"):
