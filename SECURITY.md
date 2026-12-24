@@ -34,7 +34,7 @@ The collector runs as your user, with no elevated privileges. It:
   directory `~/.kimi-code/oauth/kimi-code.lock`;
 - **reads** `/proc/*/cmdline` and `/proc/*/exe` on a Kimi refresh, to check
   that no `kimi` process is running;
-- **runs** `gsettings get` for its settings on every pass, and on an explicit
+- **runs** `gsettings get` when its settings may have changed, and on an explicit
   Refresh, only when Claude's token is expired or refused, `claude auth status`
   and at most one minimal `claude -p` prompt per renewal, so that Claude Code
   renews its own token.

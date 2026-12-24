@@ -107,8 +107,8 @@ changed.
 The settings live in the extension's GSettings schema,
 `extension/schemas/org.gnome.shell.extensions.agent-usage.gschema.xml`, and
 are edited in the Extensions app. The collector reads the same keys by running
-`gsettings get` once per key on each pass (`settings.py`), and falls back to
-the defaults when that fails.
+`gsettings get` (`settings.py`), again only when the dconf database file changes
+or after 5 minutes, and falls back to the defaults when that fails.
 
 | Key | Used by | Default |
 | --- | --- | --- |

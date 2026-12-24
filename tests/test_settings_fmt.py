@@ -2,6 +2,7 @@ import _env  # noqa: F401  (must come first)
 
 import dataclasses
 import os
+import tempfile
 import unittest
 from datetime import datetime
 
@@ -46,6 +47,65 @@ class HiddenToolsTest(unittest.TestCase):
     def test_no_schema_means_defaults(self):
         self.assertIsNone(self.saved("quota-interval"))
         self.assertEqual(settings.quota_every(300), 300)
+
+
+class CacheTest(unittest.TestCase):
+    """gsettings is a process per question, so it is asked only on a change."""
+
+    def setUp(self):
+        self.saved = settings._ask, settings._DCONF_DB, settings._MAX_AGE_S
+        self.asked = []
+        self.value = "uint32 5"
+        settings._ask = self.ask
+        settings._DCONF_DB = os.path.join(tempfile.mkdtemp(dir=_env.ROOT), "user")
+        settings._cache.clear()
+
+    def tearDown(self):
+        settings._ask, settings._DCONF_DB, settings._MAX_AGE_S = self.saved
+        settings._cache.clear()
+
+    def ask(self, key):
+        self.asked.append(key)
+        return self.value
+
+    def write_dconf(self):
+        # As dconf does it: a new file renamed over the old one.
+        with open(settings._DCONF_DB + ".new", "w") as fh:
+            fh.write("x")
+        os.replace(settings._DCONF_DB + ".new", settings._DCONF_DB)
+
+    def test_an_unchanged_database_is_asked_once_per_key(self):
+        self.write_dconf()
+        for _ in range(3):
+            settings.get("quota-interval")
+            settings.get("hidden-tools")
+        self.assertEqual(self.asked, ["quota-interval", "hidden-tools"])
+
+    def test_a_write_is_seen_on_the_next_read(self):
+        self.write_dconf()
+        settings.get("quota-interval")
+        self.value = "uint32 9"
+        self.write_dconf()
+        self.assertEqual(settings.get("quota-interval"), "uint32 9")
+
+    def test_without_a_database_to_watch_nothing_is_kept(self):
+        settings.get("quota-interval")
+        settings.get("quota-interval")
+        self.assertEqual(len(self.asked), 2)
+
+    def test_a_kept_answer_expires(self):
+        self.write_dconf()
+        settings.get("quota-interval")
+        settings._MAX_AGE_S = 0
+        settings.get("quota-interval")
+        self.assertEqual(len(self.asked), 2)
+
+    def test_a_failure_is_not_kept(self):
+        self.write_dconf()
+        self.value = None
+        self.assertIsNone(settings.get("quota-interval"))
+        self.value = "uint32 5"
+        self.assertEqual(settings.get("quota-interval"), "uint32 5")
 
 
 class FmtTest(unittest.TestCase):
